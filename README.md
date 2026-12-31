@@ -31,9 +31,11 @@ You can test GAMEHUB Store in two ways:
 Testers do not need a PS4 to try the storefront, catalogue, orders, HDD manager, backup and
 settings. A real PS4 with GoldHEN is needed only for the FTP send test.
 
-> No release is published yet when this line is read on a fresh clone: the maintainer
-> uploads the installer to Releases by hand. See [Build instructions](#build-instructions)
-> to make your own installer.
+> **Maintainer note:** the installer to upload is the clean build from
+> `GameHub-Private\build-artifacts\release-clean\GameHub-Store-Setup.exe`
+> (SHA-256 `538bfc0d00c7679918df2798c5e22202ab6f5602c1c6964d0c76bbcf6a8702ff`).
+> Attach it to a GitHub Release. See [Build instructions](#build-instructions) to build a
+> new installer from source.
 
 ---
 
@@ -288,7 +290,9 @@ real customer names, phone numbers, staff PINs or private network details.
 
 Requirements: Windows 11 x64 (Windows 10 x64 should also work), same router as the PS4.
 
-1. Build or obtain `GameHub-Store-Setup.exe` (see [Build instructions](#build-instructions)).
+1. Download `GameHub-Store-Setup.exe` from the **Releases** page (see
+   [Download and test the app](#download-and-test-the-app)), or build it (see
+   [Build instructions](#build-instructions)).
 2. Run the installer. Choose the install folder if you want. The installer is per-user and
    does not need administrator rights.
 3. Start **GAMEHUB Store** from the Start menu or the desktop shortcut.
