@@ -5,8 +5,10 @@ Building it from source needs Node.js (see [development.md](development.md)).
 
 ## 1. Install the desktop app from the installer
 
-The installer is not stored in this repository. Build it with `npm run dist` (see
-[development.md](development.md)) or get it from the author.
+The installer is not stored in this repository. Download `GameHub-Store-Setup.exe` from the
+**Releases** page of this repository. The maintainer uploads the clean build from
+`GameHub-Private\build-artifacts\release-clean\GameHub-Store-Setup.exe` there. You can also
+build it with `npm run dist` (see [development.md](development.md)).
 
 1. Run `GameHub-Store-Setup.exe`.
 2. Windows SmartScreen may warn because the file is not code-signed. If you built the
