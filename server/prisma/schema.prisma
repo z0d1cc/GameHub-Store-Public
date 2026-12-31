@@ -1,0 +1,225 @@
+// GAMEHUB Store database schema
+// SQLite via Prisma ORM. Run `npx prisma db push` after changes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Game {
+  id                   Int            @id @default(autoincrement())
+  slug                 String         @unique
+  title                String
+  genre                String
+  tagline              String         @default("")
+  description          String         @default("")
+  coverUrl             String         @default("") @map("cover_url")
+  fileSizeGb           Float?         @map("file_size_gb")
+  compatibility        String         @default("PlayStation 4 · Firmware 12.02")
+  players              String         @default("1 player")
+  developer            String         @default("GameHub Originals")
+  releaseYear          Int?           @map("release_year")
+  rating               Float          @default(0)
+  availability         String         @default("available")
+  featured             Boolean        @default(false)
+  pkgUrl               String?        @map("pkg_url")
+  // Prices are stored as whole Algerian dinars (DZD).
+  regularPrice         Int            @default(0) @map("regular_price")
+  promotionalPrice     Int?           @map("promotional_price")
+  currency             String         @default("DZD")
+  identificationStatus String         @default("confirmed") @map("identification_status")
+  approved             Boolean        @default(true)
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+  orderItems           OrderItem[]
+  gameFiles            GameFile[]
+  priceHistory         PriceHistory[]
+  pkgShares            PkgShare[]
+
+  @@map("games")
+}
+
+model PriceHistory {
+  id                  Int      @id @default(autoincrement())
+  gameId              Int      @map("game_id")
+  oldRegularPrice     Int      @map("old_regular_price")
+  newRegularPrice     Int      @map("new_regular_price")
+  oldPromotionalPrice Int?     @map("old_promotional_price")
+  newPromotionalPrice Int?     @map("new_promotional_price")
+  createdAt           DateTime @default(now()) @map("created_at")
+  game                Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([gameId])
+  @@map("price_history")
+}
+
+// A registered physical HDD (or, for tests, a folder registered by the admin).
+model StorageDrive {
+  id               Int        @id @default(autoincrement())
+  volumeIdentity   String?    @map("volume_identity")
+  driveLetter      String     @map("drive_letter")
+  rootPath         String     @map("root_path")
+  volumeLabel      String     @default("") @map("volume_label")
+  customName       String     @default("") @map("custom_name")
+  totalCapacityGb  Float?     @map("total_capacity_gb")
+  freeCapacityGb   Float?     @map("free_capacity_gb")
+  connectionStatus String     @default("disconnected") @map("connection_status")
+  lastScanAt       DateTime?  @map("last_scan_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  files            GameFile[]
+
+  @@map("storage_drives")
+}
+
+// One physical .pkg file on a registered drive. A game can have several copies.
+model GameFile {
+  id                 Int          @id @default(autoincrement())
+  gameId             Int?         @map("game_id")
+  storageDriveId     Int          @map("storage_drive_id")
+  filename           String
+  filePath           String       @unique @map("file_path")
+  fileSizeBytes      Float        @default(0) @map("file_size_bytes")
+  lastModified       DateTime     @default(now()) @map("last_modified")
+  availabilityStatus String       @default("available") @map("availability_status")
+  fileIdentity       String?      @map("file_identity")
+  preferred          Boolean      @default(false)
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  game               Game?        @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  drive              StorageDrive @relation(fields: [storageDriveId], references: [id], onDelete: Cascade)
+
+  @@index([gameId])
+  @@index([storageDriveId])
+  @@map("game_files")
+}
+
+// A .pkg file on this PC that staff added to a game. GAMEHUB uploads it to the
+// PS4's GoldHEN FTP server (port 2121) into /data/pkg when an order is sent.
+// The file is never copied into the database, changed or deleted. The token
+// column stays for databases created by older versions.
+model PkgShare {
+  id            Int      @id @default(autoincrement())
+  gameId        Int?     @map("game_id")
+  token         String   @unique
+  filename      String
+  filePath      String   @unique @map("file_path")
+  fileSizeBytes Float    @default(0) @map("file_size_bytes")
+  createdAt     DateTime @default(now()) @map("created_at")
+  game          Game?    @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@index([gameId])
+  @@map("pkg_shares")
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  orders    Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id               Int          @id @default(autoincrement())
+  orderNumber      String       @unique @map("order_number")
+  customerId       Int?         @map("customer_id")
+  customerName     String?      @map("customer_name")
+  customerPhone    String?      @map("customer_phone")
+  note             String?
+  status           String       @default("pending")
+  totalSizeGb      Float?       @map("total_size_gb")
+  itemCount        Int          @default(0) @map("item_count")
+  totalAmount      Int          @default(0) @map("total_amount")
+  currency         String       @default("DZD")
+  paymentStatus    String       @default("unpaid") @map("payment_status")
+  paidAmount       Int          @default(0) @map("paid_amount")
+  paymentUpdatedAt DateTime?    @map("payment_updated_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  customer         Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items            OrderItem[]
+  installJobs      InstallJob[]
+
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+// One PKG upload from an order to a modified PS4 over FTP (GoldHEN FTP server,
+// port 2121, folder /data/pkg).
+// Status values: sent | receiving | console_done | failed.
+// console_done means the FTP upload finished on this PC. It is not proof that
+// the game is installed. Staff install it in Package Installer and confirm on
+// the console.
+model InstallJob {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @map("order_id")
+  deviceId  String   @map("device_id")
+  taskId    Int?     @map("task_id")
+  status    String   @default("sent")
+  progress  Int      @default(0)
+  message   String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("install_jobs")
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     Int     @map("order_id")
+  gameId      Int?    @map("game_id")
+  title       String
+  genre       String
+  coverUrl    String  @default("") @map("cover_url")
+  fileSizeGb  Float?  @map("file_size_gb")
+  unitPrice   Int     @default(0) @map("unit_price")
+  lineTotal   Int     @default(0) @map("line_total")
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game        Game?   @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Device {
+  id                 String    @id
+  name               String
+  kind               String    @default("ps4")
+  status             String    @default("offline")
+  firmware           String?
+  storageTotalGb     Float?    @map("storage_total_gb")
+  storageFreeGb      Float?    @map("storage_free_gb")
+  supportedOperation String    @default("") @map("supported_operation")
+  ipAddress          String?   @map("ip_address")
+  lastSeen           DateTime? @map("last_seen")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("devices")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
+
+model Activity {
+  id        Int      @id @default(autoincrement())
+  kind      String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("activity")
+}

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+frontend/dist/
+server/dist/
+release/
+
+# Local tools and logs
+tools/
+*.log
+npm-debug.log*
+
+# Databases and runtime data
+server/data/
+server/prisma/*.db
+server/prisma/*.db-journal
+server/prisma/*.db-wal
+server/prisma/*.db-shm
+server/prisma/*.db.bak
+server/prisma/*.tmp
+
+# Environment and editor files
+.env
+.env.*
+!.env.example
+!.env.*.example
+.env.local
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.cloud-attachments/

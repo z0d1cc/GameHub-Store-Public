@@ -1,0 +1,104 @@
+{
+  "name": "gamehub-store",
+  "productName": "GAMEHUB Store",
+  "version": "1.1.0",
+  "private": true,
+  "description": "GAMEHUB Store — premium gaming shop and PS4 lounge management desktop app (Windows, Electron).",
+  "author": "GAMEHUB Store",
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "server:build": "node scripts/build-server.mjs",
+    "template:build": "node scripts/build-template.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "pack": "npm run template:build && npm run server:build && electron-builder --win dir --x64",
+    "dist": "npm run template:build && npm run server:build && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "allowScripts": {
+    "electron@45.8.2": true
+  },
+  "build": {
+    "appId": "store.gamehub.desktop",
+    "productName": "GAMEHUB Store",
+    "copyright": "GAMEHUB Store",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "frontend/dist",
+        "to": "app/frontend/dist"
+      },
+      {
+        "from": "server/dist",
+        "to": "app/server/dist"
+      },
+      {
+        "from": "server/prisma/template.db",
+        "to": "app/server/prisma/template.db"
+      },
+      {
+        "from": "server/node_modules",
+        "to": "app/server/node_modules",
+        "filter": [
+          "**/*",
+          "!**/.bin/**",
+          "!typescript/**",
+          "!tsx/**",
+          "!esbuild/**",
+          "!@esbuild/**",
+          "!@types/**",
+          "!prisma/**",
+          "!**/*.map",
+          "!**/*.md",
+          "!**/LICENSE*"
+        ]
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "README.md",
+        "to": "app/README.md"
+      },
+      {
+        "from": "README.ar.md",
+        "to": "app/README.ar.md"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "GameHub-Store-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GAMEHUB Store",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "GameHub-Store-Setup.${ext}"
+    }
+  }
+}
