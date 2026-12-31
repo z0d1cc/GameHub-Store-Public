@@ -1,0 +1,103 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: Windows build and API tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      ADMIN_PIN: "4826"
+      HOST: "127.0.0.1"
+      PORT: "3101"
+      API_URL: "http://127.0.0.1:3101"
+      PS4_FTP_PORT: "12121"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            server/package-lock.json
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: server
+        run: npm run prisma:generate
+
+      - name: Typecheck and build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Typecheck server
+        working-directory: server
+        run: npm run typecheck
+
+      - name: Build template database
+        run: npm run template:build
+
+      - name: Build server bundle
+        run: npm run server:build
+
+      - name: Smoke test
+        run: |
+          $serverDir = Join-Path $PWD "server"
+          $env:DATABASE_URL = "file:./test-smoke.db"
+          $env:API_URL = "http://127.0.0.1:3101"
+          $env:PS4_FTP_PORT = "2121"
+          Set-Content -Path "server/prisma/test-smoke.db" -Value "" -NoNewline
+          Copy-Item "server/prisma/template.db" "server/prisma/test-smoke.db" -Force
+          $proc = Start-Process -FilePath "npx.cmd" -ArgumentList "tsx","src/index.ts" -WorkingDirectory $serverDir -PassThru -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\server-smoke.log" -RedirectStandardError "$env:RUNNER_TEMP\server-smoke.err"
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              try {
+                $r = Invoke-WebRequest -Uri "http://127.0.0.1:3101/api/health" -UseBasicParsing -TimeoutSec 2
+                if ($r.StatusCode -eq 200) { $ready = $true; break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ready) { throw "Server did not become ready" }
+            npm run smoke --prefix server
+            if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
+            npm run upgrade-test --prefix server
+            if ($LASTEXITCODE -ne 0) { throw "Upgrade test failed" }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+
+      - name: Show server log on failure
+        if: failure()
+        run: |
+          if (Test-Path "$env:RUNNER_TEMP\server-smoke.log") { Get-Content "$env:RUNNER_TEMP\server-smoke.log" }
+          if (Test-Path "$env:RUNNER_TEMP\server-smoke.err") { Get-Content "$env:RUNNER_TEMP\server-smoke.err" }
