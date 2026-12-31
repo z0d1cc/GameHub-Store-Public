@@ -16,8 +16,30 @@ local network.
 
 ---
 
+## Download and test the app
+
+You can test GAMEHUB Store in two ways:
+
+1. **Download the Windows installer** from this repository's **Releases** page:
+   `GameHub-Store-Setup.exe` (about 185 MB, Windows 10/11 x64). Run it, start
+   **GAMEHUB Store**, and open `GAMEHUB → Show staff PIN…` to read the random staff PIN.
+   The first start creates a clean database with 0 games and 4 PS4 stations.
+   The installer is not code-signed, so Windows SmartScreen can show a warning.
+2. **Run from source:** follow [Installation](#installation) and
+   [Development setup](#development-setup).
+
+Testers do not need a PS4 to try the storefront, catalogue, orders, HDD manager, backup and
+settings. A real PS4 with GoldHEN is needed only for the FTP send test.
+
+> No release is published yet when this line is read on a fresh clone: the maintainer
+> uploads the installer to Releases by hand. See [Build instructions](#build-instructions)
+> to make your own installer.
+
+---
+
 ## Table of contents
 
+- [Download and test the app](#download-and-test-the-app)
 - [Project overview](#project-overview)
 - [Main features](#main-features)
 - [Project status](#project-status)
